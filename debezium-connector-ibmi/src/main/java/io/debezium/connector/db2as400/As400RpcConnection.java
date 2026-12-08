@@ -5,13 +5,20 @@
  */
 package io.debezium.connector.db2as400;
 
+import java.io.File;
 import java.io.IOException;
 import java.math.BigInteger;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
 import java.sql.SQLNonTransientConnectionException;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManagerFactory;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +43,7 @@ import io.debezium.ibmi.db2.journal.retrieve.exception.LostJournalException;
 import io.debezium.ibmi.db2.journal.retrieve.rjne0200.EntryHeader;
 import io.debezium.ibmi.db2.journal.retrieve.rnrn0200.DetailedJournalReceiver;
 import io.debezium.ibmi.db2.journal.retrieve.rnrn0200.JournalReceiverInfo;
+import io.debezium.jdbc.JdbcConfiguration;
 import io.debezium.pipeline.source.spi.ChangeEventSource.ChangeEventSourceContext;
 import io.debezium.pipeline.spi.OffsetContext;
 import io.debezium.pipeline.spi.Partition;
@@ -124,8 +132,10 @@ public class As400RpcConnection implements AutoCloseable, Connect<AS400, IOExcep
                 // need to both create a new object and connect
                 close();
                 if (isSecure) {
-                    this.as400 = new SecureAS400(config.getHostname(), config.getUser(),
+                    SecureAS400 secureAs400 = new SecureAS400(config.getHostname(), config.getUser(),
                             config.getPassword().toCharArray());
+                    configureTrustStore(secureAs400, config.getJdbcConfig());
+                    this.as400 = secureAs400;
                 }
                 else {
                     this.as400 = new AS400(config.getHostname(), config.getUser(), config.getPassword().toCharArray());
@@ -140,6 +150,30 @@ public class As400RpcConnection implements AutoCloseable, Connect<AS400, IOExcep
             }
         }
         return as400;
+    }
+
+    static void configureTrustStore(SecureAS400 as400, JdbcConfiguration config) throws IOException, GeneralSecurityException {
+        String path = config.getString("tls truststore");
+        String password = config.getString("tls truststore password");
+        if (path == null && password == null) {
+            return;
+        }
+        if (path == null || path.isBlank() || password == null) {
+            throw new IllegalArgumentException("Both TLS truststore and password must be configured");
+        }
+
+        char[] passwordChars = password.toCharArray();
+        try {
+            KeyStore trustStore = KeyStore.getInstance(new File(path), passwordChars);
+            TrustManagerFactory trustManagers = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            trustManagers.init(trustStore);
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(null, trustManagers.getTrustManagers(), null);
+            as400.setSSLSocketFactory(context.getSocketFactory());
+        }
+        finally {
+            Arrays.fill(passwordChars, '\0');
+        }
     }
 
     public JournalPosition getCurrentPosition() throws RpcException {
