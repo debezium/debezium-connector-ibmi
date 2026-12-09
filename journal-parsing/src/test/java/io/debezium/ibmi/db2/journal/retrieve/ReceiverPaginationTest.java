@@ -231,4 +231,52 @@ class ReceiverPaginationTest {
         assertEquals(start.asJournalPosition(), found.get().end());
         assertTrue(found.get().startEqualsEnd());
     }
+
+    @Test
+    void findRangeClampsToDelayedEndPositionOnReceiverRollover() throws Exception {
+        final ReceiverPagination jreceivers = new ReceiverPagination(journalInfoRetrieval, 100, journalInfo);
+
+        final DetailedJournalReceiver j1Initial = new DetailedJournalReceiver(
+                new JournalReceiverInfo(new JournalReceiver("j1", "jlib"), new Date(1),
+                        JournalStatus.Attached, Optional.of(1)),
+                BigInteger.ONE, BigInteger.valueOf(10), Optional.empty(), 1, 1);
+
+        final DetailedJournalReceiver j1Detached = new DetailedJournalReceiver(
+                new JournalReceiverInfo(new JournalReceiver("j1", "jlib"), new Date(1),
+                        JournalStatus.OnlineSavedDetached, Optional.of(1)),
+                BigInteger.ONE, BigInteger.valueOf(10), Optional.of(new JournalReceiver("j2", "jlib")), 1, 1);
+
+        final DetailedJournalReceiver j2Live = new DetailedJournalReceiver(
+                new JournalReceiverInfo(new JournalReceiver("j2", "jlib"), new Date(2),
+                        JournalStatus.Attached, Optional.of(1)),
+                BigInteger.valueOf(11), BigInteger.valueOf(50), Optional.empty(), 1, 1);
+
+        final DetailedJournalReceiver j2Delayed = new DetailedJournalReceiver(
+                new JournalReceiverInfo(new JournalReceiver("j2", "jlib"), new Date(2),
+                        JournalStatus.Attached, Optional.of(1)),
+                BigInteger.valueOf(11), BigInteger.valueOf(20), Optional.empty(), 1, 1);
+
+        // First poll establishes cachedEndPosition on j1
+        when(journalInfoRetrieval.getReceivers(any(), any()))
+                .thenReturn(Arrays.asList(j1Initial))
+                .thenReturn(Arrays.asList(j1Detached, j2Live));
+        when(journalInfoRetrieval.getDelayedDetailedJournalReceiver(any(), any()))
+                .thenReturn(Optional.of(j1Initial))
+                .thenReturn(Optional.of(j2Delayed));
+
+        final JournalProcessedPosition initialPos = new JournalProcessedPosition(BigInteger.ONE,
+                j1Initial.info().receiver(), Instant.ofEpochSecond(0), true);
+        final Optional<PositionRange> firstResult = jreceivers.findRange(as400, initialPos);
+        assertEquals(BigInteger.valueOf(10), firstResult.get().end().offset());
+
+        // Second poll crosses receiver rollover from j1 (end=10, processed=true) to j2;
+        // getReceivers() returns live end=50, but delayed head is only at 20.
+        final JournalProcessedPosition rolloverStart = new JournalProcessedPosition(BigInteger.valueOf(10),
+                j1Detached.info().receiver(), Instant.ofEpochSecond(0), true);
+        final Optional<PositionRange> rolloverResult = jreceivers.findRange(as400, rolloverStart);
+
+        assertTrue(rolloverResult.isPresent());
+        assertEquals(j2Delayed.info().receiver(), rolloverResult.get().end().getReceiver());
+        assertEquals(BigInteger.valueOf(20), rolloverResult.get().end().offset());
+    }
 }
