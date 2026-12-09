@@ -67,14 +67,27 @@ public class JdbcFileDecoder extends JournalFileEntryDecoder {
     private final CcsidCache ccsidCache;
     private final BytesPerChar octetLengthCache;
     private final int toCcsid;
+    private final boolean translateBinary;
 
     public JdbcFileDecoder(Connect<Connection, SQLException> con, String database, SchemaCacheIF schemaCache,
                            int fromCcsid, int toCcsid) {
+        this(con, database, schemaCache, fromCcsid, toCcsid, false);
+    }
+
+    /**
+     * @param translateBinary mirrors the jt400 jdbc driver's "translate binary" connection property - when false
+     *                        (the default) CHAR/VARCHAR FOR BIT DATA columns must remain raw bytes during CDC streaming
+     *                        to stay consistent with the snapshot (JDBC) behaviour, regardless of any from.ccsid/to.ccsid
+     *                        override. When true, the override may decode these columns as text just like the snapshot does.
+     */
+    public JdbcFileDecoder(Connect<Connection, SQLException> con, String database, SchemaCacheIF schemaCache,
+                           int fromCcsid, int toCcsid, boolean translateBinary) {
         super();
         this.jdbcConnect = con;
         this.schemaCache = schemaCache;
         this.databaseName = database;
         this.toCcsid = toCcsid;
+        this.translateBinary = translateBinary;
         ccsidCache = new CcsidCache(con, fromCcsid, toCcsid);
         octetLengthCache = new BytesPerChar(con);
     }
@@ -290,7 +303,7 @@ public class JdbcFileDecoder extends JournalFileEntryDecoder {
     }
 
     private Optional<Integer> overriddenCcsid(String schema, String table, String column) {
-        if (toCcsid == -1) {
+        if (toCcsid == -1 || !translateBinary) {
             return Optional.empty();
         }
         final Integer ccsid = ccsidCache.getCcsid(schema, table, column);

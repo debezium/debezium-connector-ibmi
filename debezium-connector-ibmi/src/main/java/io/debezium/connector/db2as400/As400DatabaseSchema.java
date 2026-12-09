@@ -48,7 +48,8 @@ public class As400DatabaseSchema extends RelationalDatabaseSchema implements Sch
         this.jdbcConnection = jdbcConnection;
         fileDecoder = new JdbcFileDecoder(jdbcConnection, jdbcConnection.getRealDatabaseName(), this,
                 config.getFromCcsid(),
-                config.getToCcsid());
+                config.getToCcsid(),
+                config.getTranslateBinary());
 
         schemaInfoConversion = new SchemaInfoConversion(fileDecoder);
     }
