@@ -77,12 +77,14 @@ public class ReceiverPagination {
             // last call to current position won't include the correct end offset so we need to refresh the list
             cachedReceivers = journalInfoRetrieval.getReceivers(as400, journalInfo);
             cachedEndPosition = endPosition;
+            updateEndPosition(cachedReceivers, endPosition);
         }
 
         Optional<PositionRange> endOpt = findPosition(startPosition, maxServerSideEntriesBI, cachedReceivers);
         if (endOpt.isEmpty()) {
             log.warn("retrying to find end offset");
             cachedReceivers = journalInfoRetrieval.getReceivers(as400, journalInfo);
+            updateEndPosition(cachedReceivers, endPosition);
             endOpt = findPosition(startPosition, maxServerSideEntriesBI, cachedReceivers);
             if (endOpt.isEmpty()) {
                 throw new InvalidPositionException("unable to find receiver " + startPosition + " in " + cachedReceivers);
