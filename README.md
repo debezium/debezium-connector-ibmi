@@ -52,11 +52,13 @@ REPLICATION_FACTOR=3
 
 ## running with a self signed certificate
 
-For a custom JDBC truststore, set both `driver.tls truststore` and
-`driver.tls truststore password`. The journal connection uses the same
-truststore. If neither property is set, the journal connection uses the JVM's
-default truststore. Store the password securely, for example using a Kafka
-Connect configuration provider.
+To configure a custom truststore for the secure journal connection, set both
+`journal.ssl.truststore.location` and `journal.ssl.truststore.password`. These
+are independent of the JDBC properties `driver.tls truststore` and
+`driver.tls truststore password`; the same truststore may be used for both.
+If neither journal property is set, the journal connection retains its existing
+JVM default trust behaviour, even when a JDBC truststore is configured. Store
+passwords securely, for example using a Kafka Connect configuration provider.
 
 capture your ca cert normally the bottom of the output:
 `openssl s_client -showcerts -connect <host>:9471`

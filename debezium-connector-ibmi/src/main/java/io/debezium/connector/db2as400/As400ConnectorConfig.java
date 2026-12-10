@@ -73,6 +73,18 @@ public class As400ConnectorConfig extends RelationalDatabaseConnectorConfig {
      */
     public static final Field SECURE = Field.create("secure", "secure", "use secure connection", true);
 
+    public static final Field JOURNAL_TRUSTSTORE = Field.create("journal.ssl.truststore.location")
+            .withDisplayName("Journal TLS truststore location")
+            .withType(Type.STRING)
+            .withImportance(Importance.LOW)
+            .withDescription("Path to the truststore used by the secure journal connection. If unset, JVM default trust is used.");
+
+    public static final Field JOURNAL_TRUSTSTORE_PASSWORD = Field.create("journal.ssl.truststore.password")
+            .withDisplayName("Journal TLS truststore password")
+            .withType(Type.PASSWORD)
+            .withImportance(Importance.LOW)
+            .withDescription("Password for the journal TLS truststore.");
+
     /**
      * The timeout to use for sockets
      */
@@ -216,6 +228,14 @@ public class As400ConnectorConfig extends RelationalDatabaseConnectorConfig {
         return config.getBoolean(SECURE);
     }
 
+    public String getJournalTruststore() {
+        return config.getString(JOURNAL_TRUSTSTORE);
+    }
+
+    public String getJournalTruststorePassword() {
+        return config.getString(JOURNAL_TRUSTSTORE_PASSWORD);
+    }
+
     public String diagnosticsFolder() {
         return config.getString(DIAGNOSTICS_FOLDER);
     }
@@ -259,7 +279,7 @@ public class As400ConnectorConfig extends RelationalDatabaseConnectorConfig {
 
     public static Field.Set ALL_FIELDS = Field.setOf(JdbcConfiguration.HOSTNAME, USER, PASSWORD, SCHEMA, BUFFER_SIZE,
             RelationalDatabaseConnectorConfig.SNAPSHOT_SELECT_STATEMENT_OVERRIDES_BY_TABLE, SOCKET_TIMEOUT,
-            MAX_SERVER_SIDE_ENTRIES, TOPIC_NAMING_STRATEGY, FROM_CCSID, TO_CCSID, SECURE,
+            MAX_SERVER_SIDE_ENTRIES, TOPIC_NAMING_STRATEGY, FROM_CCSID, TO_CCSID, SECURE, JOURNAL_TRUSTSTORE, JOURNAL_TRUSTSTORE_PASSWORD,
             DIAGNOSTICS_FOLDER, TRIM_NON_XML_CHARSEQUENCE_FIELD_MODE, JOURNAL_CACHE_ADDITIONAL_DELAY);
 
     public static ConfigDef configDef() {
@@ -267,7 +287,7 @@ public class As400ConnectorConfig extends RelationalDatabaseConnectorConfig {
                 .name("ibmi")
                 .group(Field.Group.CONNECTION,
                         HOSTNAME, USER, PASSWORD, SCHEMA, BUFFER_SIZE,
-                        SOCKET_TIMEOUT, FROM_CCSID, TO_CCSID, SECURE,
+                        SOCKET_TIMEOUT, FROM_CCSID, TO_CCSID, SECURE, JOURNAL_TRUSTSTORE, JOURNAL_TRUSTSTORE_PASSWORD,
                         DIAGNOSTICS_FOLDER, TRIM_NON_XML_CHARSEQUENCE_FIELD_MODE, JOURNAL_CACHE_ADDITIONAL_DELAY)
                 .group(Field.Group.CONNECTOR_SNAPSHOT,
                         SNAPSHOT_MODE)

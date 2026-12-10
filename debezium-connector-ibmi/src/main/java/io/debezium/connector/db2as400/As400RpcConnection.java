@@ -43,7 +43,6 @@ import io.debezium.ibmi.db2.journal.retrieve.exception.LostJournalException;
 import io.debezium.ibmi.db2.journal.retrieve.rjne0200.EntryHeader;
 import io.debezium.ibmi.db2.journal.retrieve.rnrn0200.DetailedJournalReceiver;
 import io.debezium.ibmi.db2.journal.retrieve.rnrn0200.JournalReceiverInfo;
-import io.debezium.jdbc.JdbcConfiguration;
 import io.debezium.pipeline.source.spi.ChangeEventSource.ChangeEventSourceContext;
 import io.debezium.pipeline.spi.OffsetContext;
 import io.debezium.pipeline.spi.Partition;
@@ -134,7 +133,7 @@ public class As400RpcConnection implements AutoCloseable, Connect<AS400, IOExcep
                 if (isSecure) {
                     SecureAS400 secureAs400 = new SecureAS400(config.getHostname(), config.getUser(),
                             config.getPassword().toCharArray());
-                    configureTrustStore(secureAs400, config.getJdbcConfig());
+                    configureTrustStore(secureAs400, config);
                     this.as400 = secureAs400;
                 }
                 else {
@@ -152,14 +151,14 @@ public class As400RpcConnection implements AutoCloseable, Connect<AS400, IOExcep
         return as400;
     }
 
-    static void configureTrustStore(SecureAS400 as400, JdbcConfiguration config) throws IOException, GeneralSecurityException {
-        String path = config.getString("tls truststore");
-        String password = config.getString("tls truststore password");
+    static void configureTrustStore(SecureAS400 as400, As400ConnectorConfig config) throws IOException, GeneralSecurityException {
+        String path = config.getJournalTruststore();
+        String password = config.getJournalTruststorePassword();
         if (path == null && password == null) {
             return;
         }
         if (path == null || path.isBlank() || password == null) {
-            throw new IllegalArgumentException("Both TLS truststore and password must be configured");
+            throw new IllegalArgumentException("Both journal.ssl.truststore.location and journal.ssl.truststore.password must be configured");
         }
 
         char[] passwordChars = password.toCharArray();
