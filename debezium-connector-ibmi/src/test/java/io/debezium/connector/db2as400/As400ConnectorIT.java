@@ -5,8 +5,11 @@
  */
 package io.debezium.connector.db2as400;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.sql.SQLException;
 
+import org.apache.kafka.connect.data.Struct;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -46,5 +49,33 @@ public class As400ConnectorIT extends AbstractAsyncEngineConnectorTest {
         assertNoRecordsToConsume();
         stopConnector();
         assertConnectorNotRunning();
+    }
+
+    @Test
+    public void shouldApplyBlankCharDefaultToSchema() throws Exception {
+        final String table = "TESTDEF";
+        try {
+            TestHelper.testConnection().execute("DROP TABLE " + table);
+        }
+        catch (Exception e) {
+            // table did not exist
+        }
+        TestHelper.testConnection().execute(
+                "CREATE TABLE " + table + " (ID INTEGER NOT NULL PRIMARY KEY, C4 CHAR(4) NOT NULL DEFAULT ' ')",
+                "INSERT INTO " + table + " (ID) VALUES (1)");
+
+        start(As400RpcConnector.class, TestHelper.defaultConfig(table));
+        assertConnectorIsRunning();
+
+        final var records = consumeRecordsByTopic(1);
+        final var record = records.allRecordsInOrder().get(0);
+        final var c4 = ((Struct) record.value()).schema().field("after").schema().field("C4").schema();
+
+        assertThat(c4.defaultValue()).isNotNull();
+        assertThat(c4.defaultValue().toString().isBlank()).isTrue();
+
+        stopConnector();
+        assertConnectorNotRunning();
+        TestHelper.testConnection().execute("DROP TABLE " + table);
     }
 }
