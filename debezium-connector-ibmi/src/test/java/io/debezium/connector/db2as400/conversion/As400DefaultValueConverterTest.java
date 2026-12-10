@@ -425,6 +425,16 @@ public class As400DefaultValueConverterTest {
     }
 
     @Test
+    public void testConvertBlankAndEmptyChar() {
+        Column column = Column.editor().name("char_col").type("CHAR").jdbcType(Types.CHAR).length(4).create();
+
+        assertThatObject(converter.convert(column, "' '")).isEqualTo(" ");
+        assertThatObject(converter.convert(column, "''")).isEqualTo("");
+        assertThatObject(converter.convert(column, " ")).isEqualTo(" ");
+        assertThatObject(converter.convert(column, "")).isEqualTo("");
+    }
+
+    @Test
     public void testConvertCharSingleQuote() {
         Column column = Column.editor()
                 .name("char_col")

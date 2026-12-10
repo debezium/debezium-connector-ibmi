@@ -199,6 +199,10 @@ public class As400DefaultValueConverter implements DefaultValueConverter {
             case Types.CHAR:
             case Types.NVARCHAR:
             case Types.NCHAR:
+                // the driver can return a blank or empty literal default with the quotes removed
+                if (value.isBlank()) {
+                    return value;
+                }
                 // no quotes implies this is a special register
                 if (!value.contains("'")) {
                     return null;
