@@ -45,7 +45,7 @@ public class SchemaInfoConversion {
         if (table != null && table.columns() != null) {
             for (Column c : table.columns()) {
                 Structure structure = new Structure(c.name(), c.typeName(), c.jdbcType(), c.length(), c.scale().orElse(0), c.isOptional(), c.position(),
-                        c.isAutoIncremented());
+                        c.isAutoIncremented(), c.defaultValueExpression().isPresent(), c.defaultValueExpression());
                 structures.add(structure);
             }
         }
@@ -83,6 +83,9 @@ public class SchemaInfoConversion {
                     ceditor.autoIncremented(col.isAutoinc());
                     ceditor.optional(col.isOptional());
                     ceditor.position(col.getPosition());
+                    if (col.hasDefault()) {
+                        col.getDefaultValue().ifPresent(s -> ceditor.defaultValueExpression(s));
+                    }
 
                     editor.addColumn(ceditor.create());
                 }
