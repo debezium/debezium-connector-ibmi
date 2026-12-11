@@ -168,13 +168,14 @@ public class JdbcFileDecoder extends JournalFileEntryDecoder {
                     final int jdcbType = columnMetadata.getInt(5);
 
                     final boolean optional = isNullable(columnMetadata.getInt(11));
+                    final String defaultValue = columnMetadata.getString(13);
                     final int octectLength = columnMetadata.getInt(16);
                     final int position = columnMetadata.getInt(17);
                     final boolean autoInc = "YES".equalsIgnoreCase(columnMetadata.getString(23));
 
                     jdbcStructure
                             .add(new Structure(name, type, jdcbType, length, precision, optional,
-                                    position, autoInc));
+                                    position, autoInc, defaultValue != null, Optional.ofNullable(defaultValue)));
                     final AS400DataType dataType = toDataType(schema, longTableName, name, type, length, precision);
 
                     as400structure.add(dataType);
