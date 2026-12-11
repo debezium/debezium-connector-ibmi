@@ -6,6 +6,7 @@
 package io.debezium.ibmi.db2.journal.retrieve;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import com.ibm.as400.access.AS400Structure;
@@ -66,10 +67,12 @@ public interface SchemaCacheIF {
         private final int position;
         private final boolean autoinc;
         private final int ccsid;
+        private final boolean hasDefault;
+        private final Optional<String> defaultValue;
 
         public Structure(String name, String type, int jdcbType, int length, int precision,
                          boolean optional,
-                         int position, boolean autoinc) {
+                         int position, boolean autoinc, boolean hasDefault, Optional<String> defaultValue) {
             super();
             this.name = name;
             this.type = type;
@@ -79,11 +82,13 @@ public interface SchemaCacheIF {
             this.optional = optional;
             this.position = position;
             this.autoinc = autoinc;
+            this.hasDefault = hasDefault;
+            this.defaultValue = defaultValue;
             this.ccsid = -1;
         }
 
         public Structure(String name, String type, int jdcbType, int length, int precision, boolean optional,
-                         int position, boolean autoinc, int ccsid) {
+                         int position, boolean autoinc, int ccsid, boolean hasDefault, Optional<String> defaultValue) {
             super();
             this.name = name;
             this.type = type;
@@ -94,6 +99,8 @@ public interface SchemaCacheIF {
             this.position = position;
             this.autoinc = autoinc;
             this.ccsid = ccsid;
+            this.hasDefault = hasDefault;
+            this.defaultValue = defaultValue;
         }
 
         public String getName() {
@@ -128,11 +135,19 @@ public interface SchemaCacheIF {
             return autoinc;
         }
 
+        public boolean hasDefault() {
+            return hasDefault;
+        }
+
+        public Optional<String> getDefaultValue() {
+            return defaultValue;
+        }
+
         @Override
         public String toString() {
             return "Structure [name=" + name + ", type=" + type + ", jdcbType=" + jdcbType + ", length=" + length
                     + ", precision=" + precision + ", optional=" + optional + ", position=" + position + ", autoinc="
-                    + autoinc + ", ccsid=" + ccsid + "]";
+                    + autoinc + ", ccsid=" + ccsid + ", hasDefault=" + hasDefault + ", defaultValue=" + defaultValue + "]";
         }
 
     }
