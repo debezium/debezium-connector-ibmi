@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.debezium.config.CommonConnectorConfig;
+import io.debezium.config.ConfigDefinition;
 import io.debezium.config.Configuration;
 import io.debezium.config.ConfigurationNames;
 import io.debezium.config.EnumeratedValue;
@@ -277,28 +278,8 @@ public class As400ConnectorConfig extends RelationalDatabaseConnectorConfig {
         return new As400SourceInfoStructMaker(Module.name(), Module.version(), this);
     }
 
-    public static Field.Set ALL_FIELDS = Field.setOf(JdbcConfiguration.HOSTNAME, USER, PASSWORD, SCHEMA, BUFFER_SIZE,
-            RelationalDatabaseConnectorConfig.SNAPSHOT_SELECT_STATEMENT_OVERRIDES_BY_TABLE, SOCKET_TIMEOUT,
-            MAX_SERVER_SIDE_ENTRIES, TOPIC_NAMING_STRATEGY, FROM_CCSID, TO_CCSID, SECURE, JOURNAL_TRUSTSTORE, JOURNAL_TRUSTSTORE_PASSWORD,
-            DIAGNOSTICS_FOLDER, TRIM_NON_XML_CHARSEQUENCE_FIELD_MODE, JOURNAL_CACHE_ADDITIONAL_DELAY);
-
     public static ConfigDef configDef() {
-        final ConfigDef c = RelationalDatabaseConnectorConfig.CONFIG_DEFINITION.edit()
-                .name("ibmi")
-                .group(Field.Group.CONNECTION,
-                        HOSTNAME, USER, PASSWORD, SCHEMA, BUFFER_SIZE,
-                        SOCKET_TIMEOUT, FROM_CCSID, TO_CCSID, SECURE, JOURNAL_TRUSTSTORE, JOURNAL_TRUSTSTORE_PASSWORD,
-                        DIAGNOSTICS_FOLDER, TRIM_NON_XML_CHARSEQUENCE_FIELD_MODE, JOURNAL_CACHE_ADDITIONAL_DELAY)
-                .group(Field.Group.CONNECTOR_SNAPSHOT,
-                        SNAPSHOT_MODE)
-                .group(Field.Group.CONNECTOR,
-                        SCHEMA_NAME_ADJUSTMENT_MODE,
-                        As400OffsetContext.EVENT_SEQUENCE_FIELD,
-                        As400OffsetContext.RECEIVER_FIELD,
-                        As400OffsetContext.RECEIVER_LIBRARY_FIELD,
-                        As400OffsetContext.PROCESSED_FIELD)
-                .create().configDef();
-        return c;
+        return CONFIG_DEFINITION.configDef();
     }
 
     public static final Field SNAPSHOT_MODE = Field.create("snapshot.mode")
@@ -315,6 +296,25 @@ public class As400ConnectorConfig extends RelationalDatabaseConnectorConfig {
                     + "'never': The connector does not run a snapshot. Upon first startup, the connector immediately begins reading from the beginning of the transaction log. "
                     + "'exported': This option is deprecated; use 'initial' instead.; "
                     + "'custom': The connector loads a custom class  to specify how the connector performs snapshots. For more information, see Custom snapshotter SPI in the PostgreSQL connector documentation.");
+
+    private static final ConfigDefinition CONFIG_DEFINITION = RelationalDatabaseConnectorConfig.CONFIG_DEFINITION.edit()
+            .name("ibmi")
+            .group(Field.Group.CONNECTION,
+                    HOSTNAME, USER, PASSWORD, SCHEMA, BUFFER_SIZE,
+                    SOCKET_TIMEOUT, FROM_CCSID, TO_CCSID, SECURE,
+                    DIAGNOSTICS_FOLDER, TRIM_NON_XML_CHARSEQUENCE_FIELD_MODE, JOURNAL_CACHE_ADDITIONAL_DELAY,
+                    MAX_SERVER_SIDE_ENTRIES, MAX_RETRIEVAL_TIMEOUT, TOPIC_NAMING_STRATEGY, JOURNAL_TRUSTSTORE, JOURNAL_TRUSTSTORE_PASSWORD)
+            .group(Field.Group.CONNECTOR_SNAPSHOT,
+                    SNAPSHOT_MODE)
+            .group(Field.Group.CONNECTOR,
+                    SCHEMA_NAME_ADJUSTMENT_MODE,
+                    As400OffsetContext.EVENT_SEQUENCE_FIELD,
+                    As400OffsetContext.RECEIVER_FIELD,
+                    As400OffsetContext.RECEIVER_LIBRARY_FIELD,
+                    As400OffsetContext.PROCESSED_FIELD)
+            .create();
+
+    public static final Field.Set ALL_FIELDS = Field.setOf(CONFIG_DEFINITION.all());
 
     /**
      * The set of predefined Snapshotter options or aliases.

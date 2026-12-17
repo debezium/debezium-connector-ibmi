@@ -29,6 +29,10 @@ public class TestHelper {
     }
 
     public static Configuration defaultConfig(String... tableNames) {
+        return configForSchema(DATABASE_NAME, tableNames);
+    }
+
+    public static Configuration configForSchema(String schema, String... tableNames) {
         assert tableNames != null && tableNames.length > 0 : "At least one table name must be provided";
 
         JdbcConfiguration jdbcConfiguration = defaultJdbcConfig();
@@ -38,11 +42,11 @@ public class TestHelper {
                 (field, value) -> builder.with(ConfigurationNames.DATABASE_CONFIG_PREFIX + field, value));
 
         final var tableNamesStr = Stream.of(tableNames)
-                .map(x -> DATABASE_NAME + "." + x)
+                .map(x -> schema + "." + x)
                 .collect(Collectors.joining(","));
 
         return builder.with(CommonConnectorConfig.TOPIC_PREFIX, "server1")
-                .with(As400ConnectorConfig.SCHEMA, DATABASE_NAME)
+                .with(As400ConnectorConfig.SCHEMA, schema)
                 .with(As400ConnectorConfig.TABLE_INCLUDE_LIST, tableNamesStr)
                 .withDefault("secure", "false")
                 .build();
