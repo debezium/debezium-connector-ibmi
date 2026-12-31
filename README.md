@@ -80,6 +80,20 @@ At this point you really need to resync, this does not happen automatically
 
 * Todo needs to support ad-jhoc snapshotting
 
+## Latency of change events (`journal.additional.delay`)
+
+The connector only reads journal entries once they are older than a configured delay.
+`journal.additional.delay` sets an additional delay in milliseconds that is **always** applied,
+whether or not journal caching is enabled. When journal caching is enabled, the system journal
+cache wait time is added on top of it.
+
+* Default: `5000` (5 seconds)
+* Set to `0` to turn the additional delay off (the journal cache delay still applies when caching is enabled)
+
+Users upgrading from 3.2 may notice this extra latency. The default is a precaution against
+journal entries not yet being visible when they are read, as the behaviour of the journal API in
+this respect is not fully trusted. Setting it to `0` reduces latency but removes that safety margin.
+
 ## Memory
 
 Recommended minimum memory 1GB
