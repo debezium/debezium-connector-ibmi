@@ -126,8 +126,10 @@ public class As400ConnectorConfig extends RelationalDatabaseConnectorConfig {
 
     public static final long DEFAULT_CACHE_ADDITIONAL_DELAY = 5000;
 
-    public static final Field JOURNAL_CACHE_ADDITIONAL_DELAY = Field.create("journal.additional.delay", "additional delay when journal caching is enabled",
-            "additional journal cache delay in ms used when journal caching is enabled", DEFAULT_CACHE_ADDITIONAL_DELAY);
+    public static final Field JOURNAL_CACHE_ADDITIONAL_DELAY = Field.create("journal.additional.delay", "Additional journal delay",
+            "Additional delay in milliseconds that is always applied before reading journal entries, regardless of whether journal caching is enabled. "
+                    + "When journal caching is enabled, this delay is added to the journal cache delay. Defaults to 5000. Set to 0 to disable.",
+            DEFAULT_CACHE_ADDITIONAL_DELAY);
 
     public static final Field TOPIC_NAMING_STRATEGY = Field.create("topic.naming.strategy")
             .withDisplayName("Topic naming strategy class")
